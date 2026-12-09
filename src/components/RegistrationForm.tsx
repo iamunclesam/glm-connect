@@ -307,13 +307,13 @@ export function RegistrationForm({
       className="flex min-h-0 flex-1 flex-col"
     >
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-8 px-5 pb-4 pt-5">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#B30000]">
+        <p className="text-xs font-extrabold uppercase tracking-wider text-black">
           Registration
         </p>
         <h2
           id={formTitleId}
           tabIndex={-1}
-          className="mt-1 text-[1.45rem] font-bold leading-tight tracking-tight text-[#141518]"
+          className="mt-1 text-[1.45rem] font-extrabold leading-tight tracking-tight text-black"
         >
           Welcome — tell us who you are
         </h2>
