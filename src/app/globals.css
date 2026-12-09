@@ -2,25 +2,369 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --surface: #f7f7f8;
+  --surface-muted: #f0f1f3;
+  --foreground: #141518;
+  --muted: #525660;
+  --border: #e4e5e9;
+  --brand: #e60000;
+  --brand-hover: #c40000;
+  --brand-ink: #b30000;
+  --brand-tint: #fff2f2;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-brand: var(--brand);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+  overscroll-behavior-y: contain;
+}
+
+/* Visitor tool: native-app phone canvas */
+.glm-app-frame {
+  min-height: 100dvh;
+  min-height: 100svh;
+  height: 100dvh;
+  height: 100svh;
+  background: #141518;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+}
+
+.glm-phone {
+  width: 100%;
+  max-width: 430px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #e60000;
+  color: #141518;
+}
+
+.glm-app-hero {
+  flex-shrink: 0;
+  padding: max(0.85rem, env(safe-area-inset-top)) 1.25rem 1.35rem;
+  color: #ffffff;
+}
+
+.glm-home-indicator {
+  width: 36px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.35);
+  margin: 0 auto 0.85rem;
+}
+
+.glm-app-sheet {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-top-left-radius: 1.5rem;
+  border-top-right-radius: 1.5rem;
+  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.12);
+}
+
+.glm-app-dock {
+  flex-shrink: 0;
+  padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+  border-top: 1px solid #e4e5e9;
+  background: #ffffff;
+}
+
+@media (min-width: 768px) {
+  .glm-app-frame {
+    align-items: center;
+    padding: 1.5rem;
+  }
+
+  .glm-phone {
+    min-height: min(844px, calc(100dvh - 3rem));
+    max-height: calc(100dvh - 3rem);
+    border-radius: 2rem;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+  }
+
+  .glm-app-sheet {
+    border-bottom-left-radius: 2rem;
+    border-bottom-right-radius: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .glm-app-sheet {
+    animation: glm-sheet-up 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes glm-sheet-up {
+    from {
+      opacity: 0.4;
+      transform: translateY(28px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Visually hidden utility per WCAG & Modern Web Guidance */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  background: var(--brand);
+  color: #ffffff;
+  padding: 0.75rem 1.25rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  outline: 3px solid #141518;
+  outline-offset: 2px;
+}
+
+/* Accessible focus outlines */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2.5px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Form controls: prevent iOS zoom & guarantee comfortable touch targets */
+.glm-input,
+.glm-select,
+.glm-textarea {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  min-height: 48px;
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1.5px solid #cfd2d9;
+  background-color: #ffffff;
+  color: var(--foreground);
+  padding: 0.75rem 0.95rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.glm-textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
+.glm-input:hover,
+.glm-select:hover,
+.glm-textarea:hover {
+  border-color: #9ca1ad;
+}
+
+.glm-input:focus-visible,
+.glm-select:focus-visible,
+.glm-textarea:focus-visible {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(230, 0, 0, 0.12);
+  outline: none;
+}
+
+.glm-input:is(:user-invalid, .user-invalid-fallback),
+.glm-select:is(:user-invalid, .user-invalid-fallback),
+.glm-textarea:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #c81e1e;
+  background-color: #fff6f6;
+}
+
+.glm-error-msg {
+  display: none;
+  color: #b91c1c;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-top: 0.375rem;
+}
+
+:is(:user-invalid, .user-invalid-fallback) ~ .glm-error-msg {
+  display: block;
+}
+
+.glm-input:user-valid {
+  border-color: #166534;
+}
+
+/* Native <dialog> modal scroll containment & backdrop */
+dialog.glm-dialog {
+  margin: auto;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  padding: 0;
+  background: #ffffff;
+  color: var(--foreground);
+  max-width: min(92vw, 34rem);
+  width: 100%;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+}
+
+dialog.glm-dialog-wide {
+  max-width: min(94vw, 56rem);
+}
+
+dialog.glm-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.glm-dialog::backdrop {
+  background-color: rgba(15, 17, 21, 0.56);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Subtle motion that respects reduced motion preferences */
+@media (prefers-reduced-motion: no-preference) {
+  .animate-fade-up {
+    animation: glm-fade-up 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-fade-up-delay {
+    animation: glm-fade-up 560ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
+  }
+
+  @keyframes glm-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Responsive table container query pattern */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: #ffffff;
+}
+
+.glm-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.9375rem;
+}
+
+.glm-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.glm-table tbody td,
+.glm-table tbody th {
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid #f0f1f3;
+  vertical-align: middle;
+}
+
+.glm-table tbody tr:last-child td,
+.glm-table tbody tr:last-child th {
+  border-bottom: none;
+}
+
+@container (width < 640px) {
+  .glm-table,
+  .glm-table thead,
+  .glm-table tbody,
+  .glm-table tr,
+  .glm-table th,
+  .glm-table td {
+    display: block;
+  }
+
+  .glm-table thead {
+    display: none;
+  }
+
+  .glm-table tbody tr {
+    margin: 0.75rem;
+    padding: 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    background: #ffffff;
+  }
+
+  .glm-table tbody th,
+  .glm-table tbody td {
+    padding: 0.375rem 0;
+    border-bottom: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .glm-table tbody td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+}
+
+/* Print stylesheet for QR posters */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
 }
