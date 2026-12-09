@@ -33,7 +33,12 @@ async function resolveConnectionUri(): Promise<string> {
   }
 
   if (!cache.memoryServer) {
-    const { MongoMemoryServer } = await import("mongodb-memory-server");
+    // Loaded at runtime only, so bundlers do not include the dev-only
+    // mongodb-memory-server package in the production server output.
+    // In production this branch is never reached (MONGODB_URI is required).
+    const { MongoMemoryServer } = (await import(
+      /* webpackIgnore: true */ /* turbopackIgnore: true */ "mongodb-memory-server"
+    )) as typeof import("mongodb-memory-server");
     const isTest = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
 
     if (isTest) {

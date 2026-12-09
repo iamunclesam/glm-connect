@@ -85,22 +85,47 @@ export function getNextServiceFromList(
   serviceTimes: ServiceTimeItem[]
 ): ServiceTimeItem | null {
   if (!serviceTimes.length) return null;
-  return serviceTimes.find((s) => s.isPrimary) ?? serviceTimes[0] ?? null;
+  return (
+    serviceTimes.find((s) => s.isPrimary) ?? serviceTimes[0] ?? null
+  );
+}
+
+/*
+ * Short-lived in-process cache for the church bundle.
+ *
+ * On Vercel, every dynamic render otherwise performs a full MongoDB
+ * handshake + seed check + three collection queries before the page can
+ * finish, which makes warm re-loads noticeably slow. This cache serves
+ * repeat requests (within TTL) straight from memory. Admin write APIs
+ * call `invalidateChurchBundleCache()` so changes show up immediately.
+ */
+const BUNDLE_CACHE_TTL_MS = 10_000;
+const bundleCache = new Map<string, { bundle: PublicChurchBundle; expires: number }>();
+
+export function invalidateChurchBundleCache(): void {
+  bundleCache.clear();
 }
 
 export async function getPublicChurchBundle(options?: {
   includeInactive?: boolean;
 }): Promise<PublicChurchBundle> {
+  const includeInactive = options?.includeInactive ?? false;
+  const cacheKey = includeInactive ? "admin" : "public";
+  const cached = bundleCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) {
+    return cached.bundle;
+  }
+
   /* eslint-disable @typescript-eslint/no-explicit-any */
   let raw: typeof DEFAULT_CHURCH_SETTINGS;
   let eventDocs: any[] = [];
   let announcementDocs: any[] = [];
+  let usedFallback = false;
 
   try {
     await connectToDatabase();
     await ensureSeeded();
 
-    const includeInactive = options?.includeInactive ?? false;
     const [settingsDoc, events, announcements] = await Promise.all([
       ChurchSettings.findOne({ key: "primary" }).lean(),
       EventItem.find(includeInactive ? {} : { isActive: true })
@@ -126,6 +151,7 @@ export async function getPublicChurchBundle(options?: {
     raw = DEFAULT_CHURCH_SETTINGS;
     eventDocs = [];
     announcementDocs = [];
+    usedFallback = true;
   }
   const settings: PublicChurchSettings = {
     ministryName: raw.ministryName,
@@ -191,11 +217,22 @@ export async function getPublicChurchBundle(options?: {
     priority: Number(a.priority ?? 0),
   }));
 
-  return {
+  const bundle: PublicChurchBundle = {
     settings,
     events,
     announcements,
     nextService: getNextServiceFromList(settings.serviceTimes),
   };
+
+  // Only cache successful database reads; a fallback (DB down) must not be
+  // sticky, so the next request retries the database immediately.
+  if (!usedFallback) {
+    bundleCache.set(cacheKey, {
+      bundle,
+      expires: Date.now() + BUNDLE_CACHE_TTL_MS,
+    });
+  }
+
+  return bundle;
 }
 

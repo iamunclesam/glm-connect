@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
+import { invalidateChurchBundleCache } from "@/lib/church-data";
 import { connectToDatabase } from "@/lib/db";
 import { eventCreateSchema } from "@/lib/validation";
 import { EventItem } from "@/models/EventItem";
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
 
   await connectToDatabase();
   const created = await EventItem.create(parsed.data);
+  invalidateChurchBundleCache();
 
   return NextResponse.json(
     {

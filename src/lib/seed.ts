@@ -65,7 +65,7 @@ export const DEFAULT_CHURCH_SETTINGS = {
     {
       name: "First Impressions & Hospitality",
       summary: "Welcoming every visitor with warmth, guidance, and care from arrival to seat.",
-      schedule: "Sundays · 8:15 AM",
+      schedule: "Sundays · 8:00 AM",
     },
     {
       name: "Worship & Creative Arts",
@@ -180,22 +180,31 @@ export async function ensureSeeded(): Promise<void> {
   seedPromise = (async () => {
     await connectToDatabase();
 
-    const existingSettings = await ChurchSettings.findOne({ key: "primary" }).lean();
+    // Run all existence checks in parallel — these previously executed as
+    // four sequential round-trips on every cold start, slowing the first
+    // render of each public page.
+    const [existingSettings, eventsCount, announcementsCount, adminCount] =
+      await Promise.all([
+        ChurchSettings.findOne({ key: "primary" })
+          .select({ _id: 1 })
+          .lean(),
+        EventItem.countDocuments(),
+        Announcement.countDocuments(),
+        AdminUser.countDocuments(),
+      ]);
+
     if (!existingSettings) {
       await ChurchSettings.create(DEFAULT_CHURCH_SETTINGS);
     }
 
-    const eventsCount = await EventItem.countDocuments();
     if (eventsCount === 0) {
       await EventItem.insertMany(DEFAULT_EVENTS);
     }
 
-    const announcementsCount = await Announcement.countDocuments();
     if (announcementsCount === 0) {
       await Announcement.insertMany(DEFAULT_ANNOUNCEMENTS);
     }
 
-    const adminCount = await AdminUser.countDocuments();
     if (adminCount === 0) {
       const passwordHash = await bcrypt.hash(env.adminSeedPassword, 10);
       await AdminUser.create({

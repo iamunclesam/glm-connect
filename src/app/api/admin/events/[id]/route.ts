@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
+import { invalidateChurchBundleCache } from "@/lib/church-data";
 import { connectToDatabase } from "@/lib/db";
 import { eventCreateSchema } from "@/lib/validation";
 import { EventItem } from "@/models/EventItem";
@@ -33,6 +34,7 @@ export async function PATCH(
   if (!updated) {
     return NextResponse.json({ error: "Event not found." }, { status: 404 });
   }
+  invalidateChurchBundleCache();
 
   return NextResponse.json({
     event: {
@@ -65,6 +67,7 @@ export async function DELETE(
 
   await connectToDatabase();
   await EventItem.findByIdAndDelete(id);
+  invalidateChurchBundleCache();
   return NextResponse.json({ ok: true });
 }
 

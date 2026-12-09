@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
+import { invalidateChurchBundleCache } from "@/lib/church-data";
 import { connectToDatabase } from "@/lib/db";
 import { announcementCreateSchema } from "@/lib/validation";
 import { Announcement } from "@/models/Announcement";
@@ -33,6 +34,7 @@ export async function PATCH(
   if (!updated) {
     return NextResponse.json({ error: "Announcement not found." }, { status: 404 });
   }
+  invalidateChurchBundleCache();
 
   return NextResponse.json({
     announcement: {
@@ -62,6 +64,7 @@ export async function DELETE(
 
   await connectToDatabase();
   await Announcement.findByIdAndDelete(id);
+  invalidateChurchBundleCache();
   return NextResponse.json({ ok: true });
 }
 

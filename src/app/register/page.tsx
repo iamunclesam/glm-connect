@@ -30,7 +30,7 @@ export default function RegisterPage() {
       fallback={
         <div className="glm-app-frame">
           <div className="glm-phone">
-            <div className="h-40 animate-pulse bg-[#E60000]" />
+            <div className="h-40 animate-pulse bg-black" />
             <div className="flex-1 p-5">
               <div className="h-8 w-48 animate-pulse rounded bg-[#F0F1F3]" />
             </div>
