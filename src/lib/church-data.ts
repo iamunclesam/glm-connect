@@ -91,21 +91,42 @@ export function getNextServiceFromList(
 export async function getPublicChurchBundle(options?: {
   includeInactive?: boolean;
 }): Promise<PublicChurchBundle> {
-  await connectToDatabase();
-  await ensureSeeded();
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  let raw: typeof DEFAULT_CHURCH_SETTINGS;
+  let eventDocs: any[] = [];
+  let announcementDocs: any[] = [];
 
-  const includeInactive = options?.includeInactive ?? false;
-  const [settingsDoc, eventDocs, announcementDocs] = await Promise.all([
-    ChurchSettings.findOne({ key: "primary" }).lean(),
-    EventItem.find(includeInactive ? {} : { isActive: true })
-      .sort({ sortOrder: 1, createdAt: -1 })
-      .lean(),
-    Announcement.find(includeInactive ? {} : { isActive: true })
-      .sort({ priority: -1, createdAt: -1 })
-      .lean(),
-  ]);
+  try {
+    await connectToDatabase();
+    await ensureSeeded();
 
-  const raw = settingsDoc ?? DEFAULT_CHURCH_SETTINGS;
+    const includeInactive = options?.includeInactive ?? false;
+    const [settingsDoc, events, announcements] = await Promise.all([
+      ChurchSettings.findOne({ key: "primary" }).lean(),
+      EventItem.find(includeInactive ? {} : { isActive: true })
+        .sort({ sortOrder: 1, createdAt: -1 })
+        .lean(),
+      Announcement.find(includeInactive ? {} : { isActive: true })
+        .sort({ priority: -1, createdAt: -1 })
+        .lean(),
+    ]);
+
+    raw = (settingsDoc ?? DEFAULT_CHURCH_SETTINGS) as typeof DEFAULT_CHURCH_SETTINGS;
+    eventDocs = events as any[];
+    announcementDocs = announcements as any[];
+  } catch (error) {
+    // The database is unreachable (missing MONGODB_URI, network failure, etc).
+    // Public pages must still render: fall back to the built-in defaults so the
+    // visitor registration flow keeps working instead of crashing the RSC render
+    // (surfaced in production as React minified error #441).
+    console.error(
+      "[church-data] Falling back to default church settings because the database is unavailable:",
+      error instanceof Error ? error.message : error
+    );
+    raw = DEFAULT_CHURCH_SETTINGS;
+    eventDocs = [];
+    announcementDocs = [];
+  }
   const settings: PublicChurchSettings = {
     ministryName: raw.ministryName,
     shortName: raw.shortName,
